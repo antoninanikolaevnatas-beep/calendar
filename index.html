@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Наш Февраль ❤️</title>
+    <style>
+        :root {
+            --accent: #ff4d6d;
+            --bg: #fff5f6;
+            --locked-color: #eee;
+            --locked-text: #bbb;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            overflow-x: hidden; /* Предотвращаем горизонтальный скролл от сердечек */
+            position: relative; /* Для позиционирования сердечек */
+        }
+
+        /* Сердечки на фоне */
+        .heart-fall {
+            position: absolute;
+            top: -20px; /* Начинаем чуть выше экрана */
+            font-size: 20px;
+            color: rgba(255, 77, 109, 0.5); /* Полупрозрачные */
+            pointer-events: none; /* Не блокируют клики */
+            animation: fall linear infinite;
+            animation-duration: 10s; /* Длительность падения */
+            z-index: 0; /* Под всеми элементами */
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 0.8; }
+            100% { transform: translateY(105vh) rotate(360deg); opacity: 0; }
+        }
+
+        h1 {
+            color: var(--accent);
+            margin-bottom: 20px;
+            text-align: center;
+            z-index: 1; /* Поверх сердечек */
+        }
+
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+            gap: 15px;
+            max-width: 500px;
+            width: 100%;
+            margin-top: 20px;
+            z-index: 1; /* Поверх сердечек */
+        }
+
+        .day {
+            aspect-ratio: 1;
+            background: white;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--accent);
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            transition: 0.3s;
+            position: relative;
+            overflow: hidden; /* Для маскировки сердечек внутри */
+        }
+
+        .day:hover {
+            transform: scale(1.05);
+            border: 2px solid var(--accent);
+        }
+
+        .day.locked {
+            background: var(--locked-color);
+            color: var(--locked-text);
+            cursor: not-allowed;
+            pointer-events: none; /* Отключаем клики на заблокированных */
+            box-shadow: none;
+        }
+
+        /* Модальное окно */
+        .modal {
+            display: none;
+            position: fixed;
+            top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            max-width: 450px;
+            width: 90%;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: popIn 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-content img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: block; /* По умолчанию блок, будет скрываться JS */
+        }
+
+        .close {
+            position: absolute;
+            top: 10px; right: 15px;
+            font-size: 28px;
+            cursor: pointer;
+            color: #888;
+        }
+
+        #message-text {
+            font-size: 1.2rem;
+            line-height: 1.5;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+
+    <h1 style="color: var(--accent);">Наш календарь любви ❤️</h1>
+
+    <div class="calendar" id="calendar"></div>
+
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <span class="close" id="close">&times;</span>
+            <img id="modal-img" src="" alt="Наше фото" style="display: none;">
+            <div id="message-text"></div>
+        </div>
+    </div>
+
+    <script>
+        // ДАННЫЕ: Текст и Фото
+        // Если фото нет, оставьте image: ""
+        // Вставляйте свои ссылки на фото или имена файлов (если они в том же репозитории)
+        const surprises = {
+            1: { text: "Ты — самое дорогое, что у меня есть. ✨", image: "https://via.placeholder.com/400x300/ff69b4/ffffff?text=День+1" },
+            2: { text: "Помнишь наш первый поход в кино? Это было чудесно. 🍿", image: "" },
+            3: { text: "Обожаю твою улыбку, она светит ярче солнца! ☀️", image: "https://via.placeholder.com/400x300/ffb6c1/ffffff?text=День+3" },
+            4: { text: "Купон на один горячий шоколад от меня! ☕", image: "" },
+            5: { text: "Тут могла быть твоя реклама, но тут моё признание в любви. ❤️", image: "https://via.placeholder.com/400x300/ff4d6d/ffffff?text=День+5" },
+            6: { text: "Ты делаешь меня лучше каждый день. 💪", image: "" },
+            7: { text: "Давай сегодня вечером просто погуляем? 🌙", image: "https://via.placeholder.com/400x300/dda0dd/ffffff?text=День+7" },
+            8: { text: "Твои глаза — это целый мир. 🌏", image: "" },
+            9: { text: "Скучаю по тебе, даже когда ты в соседней комнате. 🏠", image: "https://via.placeholder.com/400x300/ffa07a/ffffff?text=День+9" },
+            10: { text: "Ты — мой главный подарок судьбы. 🎁", image: "" },
+            11: { text: "Хочу разделить с тобой ещё тысячу моментов. ⏳", image: "https://via.placeholder.com/400x300/ee82ee/ffffff?text=День+11" },
+            12: { text: "Спасибо за твою поддержку и доброту. 🤗", image: "" },
+            13: { text: "Завтра великий день! Готовься! 😉", image: "https://via.placeholder.com/400x300/ffc0cb/ffffff?text=День+13" },
+            14: { text: "Я люблю тебя! Станешь моей валентинкой навсегда? ❤️🌹", image: "https://via.placeholder.com/400x300/ff69b4/ffffff?text=LOVE!" }
+        };
+
+        const calendar = document.getElementById('calendar');
+        const modal = document.getElementById('modal');
+        const modalImg = document.getElementById('modal-img');
+        const messageText = document.getElementById('message-text');
+
+        // Получаем текущую дату
+        const today = new Date();
+        const currentDay = today.getDate();
+        const currentMonth = today.getMonth(); // 0-январь, 1-февраль, 2-март...
+        const currentYear = today.getFullYear(); // Текущий год
+
+        // Создаем карточки дней
+        for (let i = 1; i <= 14; i++) {
+            const dayBox = document.createElement('div');
+            dayBox.className = 'day';
+            dayBox.innerText = i;
+
+            // Условие блокировки: если день в календаре еще не наступил ИЛИ сейчас не февраль текущего года
+            const dayToCheck = new Date(currentYear, 1, i); // Февраль i-го числа текущего года
+            const isLocked = const isLocked = false;
+            
+            if (isLocked) {
+                dayBox.classList.add('locked');
+            }
+
+            dayBox.onclick = () => {
+                if (isLocked) {
+                    modalImg.style.display = 'none';
+                    showModal(`Потерпи еще немножко! Это откроется ${i} февраля. ✨`);
+                } else {
+                    const data = surprises[i] || { text: "Здесь будет сюрприз!", image: "" };
+                    if (data.image) {
+                        modalImg.src = data.image;
+                        modalImg.style.display = 'block';
+                    } else {
+                        modalImg.style.display = 'none';
+                    }
+                    showModal(data.text);
+                }
+            };
+            calendar.appendChild(dayBox);
+        }
+
+        function showModal(text) {
+            messageText.innerText = text;
+            modal.style.display = 'flex';
+        }
+
+        document.getElementById('close').onclick = () => modal.style.display = 'none';
+        window.onclick = (e) => { if(e.target == modal) modal.style.display = 'none'; }
+
+        // ----- Генерация падающих сердечек -----
+        function createHeart() {
+            const heart = document.createElement('div');
+            heart.classList.add('heart-fall');
+            heart.innerHTML = '❤️';
+            heart.style.left = Math.random() * 100 + 'vw';
+            heart.style.animationDuration = Math.random() * 5 + 5 + 's'; // От 5 до 10 секунд
+            heart.style.fontSize = Math.random() * 15 + 10 + 'px'; // От 10 до 25px
+            heart.style.opacity = Math.random() * 0.5 + 0.3; // От 0.3 до 0.8
+            document.body.appendChild(heart);
+
+            // Удаляем сердечко после падения, чтобы не перегружать DOM
+            heart.addEventListener('animationend', () => {
+                heart.remove();
+            });
+        }
+
+        // Запускаем создание сердечек каждые 300мс
+        setInterval(createHeart, 300); 
+    </script>
+</body>
+</html>
